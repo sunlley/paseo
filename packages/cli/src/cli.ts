@@ -298,6 +298,12 @@ const COMMAND_MANIFEST: readonly CommandManifestEntry[] = [
     description: "Manage workspaces",
     load: async () => (await import("./commands/workspace/index.js")).createWorkspaceCommand(),
   },
+  {
+    name: "work-items",
+    args: [],
+    description: "Paseo work items",
+    load: async () => (await import("./commands/work-items.js")).createWorkItemsCommand(),
+  },
   // COMPAT(worktreeCli): legacy command alias added before workspace was the product unit.
   // Added in v0.2.0; remove after 2027-01-17.
   {
