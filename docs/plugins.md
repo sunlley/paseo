@@ -111,6 +111,11 @@ todo timeline items and a merged workspace PR completes the item; both watches s
 hooks and tools, the only places a built-in receives a `PaseoApi`. The client shows one composer
 pill per agent on Electron only (`window.paseoDesktop`). It auto-approves permission requests for
 its own three tools through `agent.permission.before`; they only write the plugin's data file.
+Agents started outside Paseo get the same tools from `paseo work-items mcp`, a stdio MCP server
+(`claude mcp add -s user paseo-work-items -- paseo work-items mcp`). It forwards to the plugin's
+`work-items.create/update/list` RPCs with its cwd; the daemon maps the cwd to the closest workspace
+and refuses a cwd outside every workspace. Those items have no agent, so no pill of their own: they
+show in the workspace list of other sessions' pills, and get no todo progress.
 
 The `cloudflared-tunnel` and `tailscale-funnel` built-ins register tunnel providers through
 `server.registerTunnelProvider()`. Both start without installed binaries or credentials and report

@@ -7,7 +7,14 @@ import {
   type PluginServerContext,
 } from "@getpaseo/plugin/server";
 import { z } from "zod";
-import { WorkItemKindSchema, WorkItemStatusSchema, watchWorkItems } from "./shared/work-items.js";
+import {
+  createExternalWorkItem,
+  listExternalWorkItems,
+  updateExternalWorkItem,
+  WorkItemKindSchema,
+  WorkItemStatusSchema,
+  watchWorkItems,
+} from "./shared/work-items.js";
 import {
   applyPullRequest,
   applyTodos,
@@ -15,6 +22,7 @@ import {
   currentItemFor,
   pruneWorkItems,
   updateWorkItem,
+  workspaceForPath,
   type TodoEntry,
 } from "./server/items.js";
 import { isWorkItemToolRequest } from "./server/permissions.js";
@@ -196,6 +204,48 @@ export default function contribute(server: PluginServerContext) {
       });
     },
   );
+
+  // ponytail: first page (200) of workspaces only; page through if someone has more.
+  async function requireWorkspaceFor(paseo: PaseoApi, cwd: string): Promise<string> {
+    const { entries } = await paseo.workspaces.list();
+    const locations = entries.map((workspace) => ({
+      id: workspace.id,
+      directory: workspace.workspaceDirectory ?? workspace.projectRootPath,
+    }));
+    const workspaceId = workspaceForPath(locations, cwd);
+    if (!workspaceId) {
+      throw new Error(`${cwd} is not inside any Paseo workspace. Add the project in Paseo first.`);
+    }
+    return workspaceId;
+  }
+
+  server.handle(createExternalWorkItem, async ({ cwd, title, kind }, { paseo }) => {
+    const workspaceId = await requireWorkspaceFor(paseo, cwd);
+    const id = randomUUID();
+    const stamp = now();
+    await store.mutate((items) =>
+      createWorkItem(pruneWorkItems(items, stamp), {
+        id,
+        now: stamp,
+        title,
+        kind,
+        agentId: null,
+        workspaceId,
+      }),
+    );
+    watchWorkspaces(paseo);
+    return { id };
+  });
+
+  server.handle(updateExternalWorkItem, async ({ id, status, note, title }) => {
+    await store.mutate((items) => updateWorkItem(items, id, { status, note, title }, now()));
+    return { id };
+  });
+
+  server.handle(listExternalWorkItems, async ({ cwd }, { paseo }) => {
+    const workspaceId = await requireWorkspaceFor(paseo, cwd);
+    return { items: (await store.list()).filter((entry) => entry.workspaceId === workspaceId) };
+  });
 
   server.handle(watchWorkItems, async (_input, { push, signal }) => {
     await push({ items: [...(await store.list())] });

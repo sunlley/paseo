@@ -7,6 +7,7 @@ import {
   currentItemFor,
   pruneWorkItems,
   updateWorkItem,
+  workspaceForPath,
 } from "./items.js";
 
 const T0 = "2026-11-24T10:00:00.000Z";
@@ -168,5 +169,25 @@ describe("pruneWorkItems", () => {
       "recent-done",
       "old-open",
     ]);
+  });
+});
+
+describe("workspaceForPath", () => {
+  const workspaces = [
+    { id: "repo", directory: "/src/repo" },
+    { id: "worktree", directory: "/src/repo/.worktrees/fix/" },
+    { id: "other", directory: "/src/repo-other" },
+  ];
+
+  it("picks the closest enclosing workspace", () => {
+    expect(workspaceForPath(workspaces, "/src/repo")).toBe("repo");
+    expect(workspaceForPath(workspaces, "/src/repo/packages/app")).toBe("repo");
+    expect(workspaceForPath(workspaces, "/src/repo/.worktrees/fix/lib")).toBe("worktree");
+    expect(workspaceForPath(workspaces, "/src/repo-other/")).toBe("other");
+  });
+
+  it("returns null outside every workspace", () => {
+    expect(workspaceForPath(workspaces, "/src/re")).toBeNull();
+    expect(workspaceForPath(workspaces, "/tmp")).toBeNull();
   });
 });

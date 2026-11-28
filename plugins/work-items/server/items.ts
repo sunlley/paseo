@@ -142,3 +142,27 @@ export function pruneWorkItems(items: readonly WorkItem[], now: string): readonl
   );
   return kept.length === items.length ? items : kept;
 }
+
+export interface WorkspaceLocation {
+  id: string;
+  directory: string;
+}
+
+/** The workspace whose directory is the closest ancestor of `cwd` (or `cwd` itself). */
+export function workspaceForPath(
+  workspaces: readonly WorkspaceLocation[],
+  cwd: string,
+): string | null {
+  const trim = (path: string) => path.replace(/[\\/]+$/, "");
+  const target = trim(cwd);
+  let best: WorkspaceLocation | null = null;
+  for (const workspace of workspaces) {
+    const directory = trim(workspace.directory);
+    const inside =
+      target === directory ||
+      target.startsWith(`${directory}/`) ||
+      target.startsWith(`${directory}\\`);
+    if (inside && (!best || directory.length > trim(best.directory).length)) best = workspace;
+  }
+  return best?.id ?? null;
+}

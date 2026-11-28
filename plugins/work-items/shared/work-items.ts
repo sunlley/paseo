@@ -1,4 +1,4 @@
-import { defineSubscription } from "@getpaseo/plugin";
+import { defineRpc, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 
 export const WorkItemKindSchema = z.enum(["feature", "bug"]);
@@ -43,4 +43,33 @@ export const watchWorkItems = defineSubscription({
   name: "work-items.watch",
   input: z.object({}),
   event: z.object({ items: z.array(WorkItemSchema) }),
+});
+
+// Called by `paseo work-items mcp`, the stdio MCP server that gives agents started outside Paseo
+// (a Claude Code in a terminal) the same tools. They have no Paseo agent, so they pass their cwd.
+export const createExternalWorkItem = defineRpc({
+  name: "work-items.create",
+  input: z.object({
+    cwd: z.string(),
+    title: z.string().trim().min(1).max(120),
+    kind: WorkItemKindSchema,
+  }),
+  output: z.object({ id: z.string() }),
+});
+
+export const updateExternalWorkItem = defineRpc({
+  name: "work-items.update",
+  input: z.object({
+    id: z.string(),
+    status: WorkItemStatusSchema.optional(),
+    note: z.string().max(200).nullable().optional(),
+    title: z.string().trim().min(1).max(120).optional(),
+  }),
+  output: z.object({ id: z.string() }),
+});
+
+export const listExternalWorkItems = defineRpc({
+  name: "work-items.list",
+  input: z.object({ cwd: z.string() }),
+  output: z.object({ items: z.array(WorkItemSchema) }),
 });
