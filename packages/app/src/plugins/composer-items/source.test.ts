@@ -142,6 +142,7 @@ describe("a plugin's composers by reference", () => {
     publishFocusedAgent({ serverId, agentId: "agent-1" });
     const [focused] = source.resolve({ focused: true });
     expect(focused?.context).toBe("agent");
+    expect(focused?.agentId).toBe("agent-1");
     expect(notified).toBeGreaterThan(0);
 
     // Leaving the workspace for a plugin screen or New workspace publishes no agent.

@@ -2610,6 +2610,7 @@ export default function contribute(client: PluginClientContext) {
 | `{ focused: true }` | The composer of the agent the Command Center hands to agent items: the focused agent tab of the workspace on screen. Empty when the screen is not a workspace, such as a plugin screen or New workspace, or when the focused tab is not an agent. It follows focus as the user changes tabs. |
 
 The result is always an array, empty or with one composer, so the same code reads either selector.
+These composers carry `agentId`, so `{ focused: true }` tells a panel which agent tab is focused.
 `useComposers` re-renders when a composer changes. A composer from `composers()` is the state at the
 call; call `composers()` again for the next state.
 

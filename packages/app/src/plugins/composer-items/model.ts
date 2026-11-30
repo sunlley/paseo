@@ -29,10 +29,12 @@ export function toPluginComposer(input: {
   plugin: InstalledPlugin;
   model: ComposerModel;
   state: ComposerState;
+  agentId?: string;
 }): PluginComposer {
   const { plugin, model, state } = input;
   return {
     context: state.context,
+    ...(input.agentId === undefined ? {} : { agentId: input.agentId }),
     prompt: state.prompt,
     attachments: state.attachments.flatMap((attachment) =>
       attachment.kind === "plugin_resource" && attachment.pluginId === plugin.id

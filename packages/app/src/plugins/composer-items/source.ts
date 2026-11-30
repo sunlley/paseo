@@ -84,7 +84,7 @@ function createSource(plugin: InstalledPlugin): PluginComposersSource {
       const state = model.getState();
       let composer = handles.get(state);
       if (!composer) {
-        composer = toPluginComposer({ plugin, model, state });
+        composer = toPluginComposer({ plugin, model, state, agentId });
         handles.set(state, composer);
       }
       let result = results.get(composer);

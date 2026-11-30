@@ -30,6 +30,8 @@ export interface PluginComposerFocusOptions {
 export interface PluginComposer {
   /** `"agent"`: a running agent. `"draft"`: a new agent in a workspace. `"new-workspace"`: the New workspace screen. */
   readonly context: "agent" | "draft" | "new-workspace";
+  /** The running agent, on composers from `useComposers` / `composers(selector)`. */
+  readonly agentId?: string;
   readonly prompt: string;
   /** This plugin's attachments only. */
   readonly attachments: readonly PluginComposerAttachment[];
