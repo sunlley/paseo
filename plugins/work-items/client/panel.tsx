@@ -1,11 +1,12 @@
 import {
   type PluginButtonContentProps,
+  type PluginWorkspacePanelProps,
   useSubscription,
   useTranslation,
 } from "@getpaseo/plugin/client";
 import type React from "react";
 import { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { type WorkItem, type WorkItemStatus, watchWorkItems } from "../shared/work-items.js";
 import { messages } from "./messages.js";
 
@@ -223,5 +224,58 @@ function SessionPanel({
         ))
       )}
     </View>
+  );
+}
+
+/** Every item of the workspace, open ones first. Hosted as a workspace tab or in the Explorer. */
+export function WorkspaceWorkItemsPanel({ theme, workspaceId }: PluginWorkspacePanelProps) {
+  const { colors } = theme;
+  const styles = useStyles(colors);
+  const { t } = useTranslation(messages);
+  const [items, setItems] = useState<readonly WorkItem[] | null>(null);
+  useSubscription(watchWorkItems, {}, (event) => setItems(event.items));
+  const scroll = useMemo(() => ({ flex: 1, backgroundColor: colors.surface0 }), [colors.surface0]);
+  const container = useMemo(() => ({ padding: 12, gap: 10 }), []);
+
+  if (!items) return <Text style={styles.muted}>{t("loading")}</Text>;
+  const rank = (entry: WorkItem) => (entry.status === "done" ? 1 : 0);
+  const own = items
+    .filter((entry) => entry.workspaceId === workspaceId)
+    .sort((a, b) => rank(a) - rank(b) || b.updatedAt.localeCompare(a.updatedAt));
+  const kindBadge = (entry: WorkItem) => (
+    <Badge
+      text={t(`kind.${entry.kind}`)}
+      color={entry.kind === "bug" ? colors.statusDanger : colors.accent}
+      background={colors.surface2}
+    />
+  );
+  const statusBadge = (entry: WorkItem) => (
+    <Badge
+      text={t(`status.${entry.status}`)}
+      color={statusColor(colors, entry.status)}
+      background={colors.surface2}
+    />
+  );
+
+  return (
+    <ScrollView style={scroll} contentContainerStyle={container}>
+      {own.length === 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.itemTitle}>{t("workspaceEmpty")}</Text>
+          <Text style={styles.muted}>{t("noItemHint")}</Text>
+        </View>
+      ) : (
+        own.map((entry) => (
+          <CurrentCard
+            key={entry.id}
+            item={entry}
+            colors={colors}
+            styles={styles}
+            kindBadge={kindBadge(entry)}
+            statusBadge={statusBadge(entry)}
+          />
+        ))
+      )}
+    </ScrollView>
   );
 }
