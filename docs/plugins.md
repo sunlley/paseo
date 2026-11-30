@@ -109,7 +109,8 @@ live in `$PASEO_HOME/plugin-data/work-items.json`: a host settings document cann
 because server code can only read settings, not save them. Progress mirrors the creating agent's
 todo timeline items and a merged workspace PR completes the item; both watches start lazily from
 hooks and tools, the only places a built-in receives a `PaseoApi`. The client shows one composer
-pill per agent on Electron only (`window.paseoDesktop`). It auto-approves permission requests for
+pill per agent on Electron only (`window.paseoDesktop`), and a Work items workspace panel
+(`locations: ["workspace", "explorer"]`) listing every item of the workspace on all platforms. It auto-approves permission requests for
 its own three tools through `agent.permission.before`; they only write the plugin's data file.
 Agents started outside Paseo get the same tools from `paseo work-items mcp`, a stdio MCP server
 (`claude mcp add -s user paseo-work-items -- paseo work-items mcp`). It forwards to the plugin's

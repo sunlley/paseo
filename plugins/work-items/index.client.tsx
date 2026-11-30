@@ -7,7 +7,7 @@ import type {
 import type { WorkItem } from "./shared/work-items.js";
 import { watchWorkItems } from "./shared/work-items.js";
 import { messages } from "./client/messages.js";
-import { sessionItem, WorkItemsPanel } from "./client/panel.js";
+import { sessionItem, WorkItemsPanel, WorkspaceWorkItemsPanel } from "./client/panel.js";
 import { isDesktopApp } from "./client/web.js";
 
 const PILL_LABELS = {
@@ -27,7 +27,14 @@ function pillPresentation(item: WorkItem | null): Pick<PluginButton<PluginText>,
 // One pill per session, next to Tasks and Subagents. It follows the session it sits on, so
 // switching session or workspace switches what it shows with no extra state.
 export default function contribute(client: PluginClientContext) {
-  if (!isDesktopApp()) return () => {};
+  const removePanel = client.addWorkspacePanel({
+    id: "work-items",
+    title: messages.message("title"),
+    icon: "ListChecks",
+    locations: ["workspace", "explorer"],
+    Component: WorkspaceWorkItemsPanel,
+  });
+  if (!isDesktopApp()) return removePanel;
 
   const pills = new Map<string, PluginButtonRegistration<PluginText>>();
   let items: readonly WorkItem[] = [];
@@ -95,6 +102,7 @@ export default function contribute(client: PluginClientContext) {
     });
 
   return () => {
+    removePanel();
     stopped = true;
     lifetime.abort();
     watch();
