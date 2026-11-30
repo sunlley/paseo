@@ -30,6 +30,7 @@ export const messages = defineTranslations({
       others: "Other work items in this workspace",
       empty: "No other work items here.",
       workspaceEmpty: "No work items in this workspace yet",
+      current: "This session",
       loading: "Loading…",
     },
     "zh-CN": {
@@ -60,6 +61,7 @@ export const messages = defineTranslations({
       others: "这个工作区的其他工作项",
       empty: "这里没有其他工作项。",
       workspaceEmpty: "这个工作区还没有工作项",
+      current: "当前会话",
       loading: "加载中…",
     },
   },

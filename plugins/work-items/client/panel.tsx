@@ -1,6 +1,7 @@
 import {
   type PluginButtonContentProps,
   type PluginWorkspacePanelProps,
+  useComposers,
   useSubscription,
   useTranslation,
 } from "@getpaseo/plugin/client";
@@ -227,13 +228,18 @@ function SessionPanel({
   );
 }
 
-/** Every item of the workspace, open ones first. Hosted as a workspace tab or in the Explorer. */
+/**
+ * Every item of the workspace, open ones first, with the focused session's item on top. Hosted as
+ * a workspace tab or in the Explorer, so it follows the agent tab the user switches to.
+ */
 export function WorkspaceWorkItemsPanel({ theme, workspaceId }: PluginWorkspacePanelProps) {
   const { colors } = theme;
   const styles = useStyles(colors);
   const { t } = useTranslation(messages);
   const [items, setItems] = useState<readonly WorkItem[] | null>(null);
   useSubscription(watchWorkItems, {}, (event) => setItems(event.items));
+  const [focused] = useComposers({ focused: true });
+  const agentId = focused?.agentId ?? null;
   const scroll = useMemo(() => ({ flex: 1, backgroundColor: colors.surface0 }), [colors.surface0]);
   const container = useMemo(() => ({ padding: 12, gap: 10 }), []);
 
@@ -242,6 +248,18 @@ export function WorkspaceWorkItemsPanel({ theme, workspaceId }: PluginWorkspaceP
   const own = items
     .filter((entry) => entry.workspaceId === workspaceId)
     .sort((a, b) => rank(a) - rank(b) || b.updatedAt.localeCompare(a.updatedAt));
+  const current = agentId ? sessionItem(own, agentId) : null;
+  const others = own.filter((entry) => entry !== current);
+  const card = (entry: WorkItem) => (
+    <CurrentCard
+      key={entry.id}
+      item={entry}
+      colors={colors}
+      styles={styles}
+      kindBadge={kindBadge(entry)}
+      statusBadge={statusBadge(entry)}
+    />
+  );
   const kindBadge = (entry: WorkItem) => (
     <Badge
       text={t(`kind.${entry.kind}`)}
@@ -259,22 +277,24 @@ export function WorkspaceWorkItemsPanel({ theme, workspaceId }: PluginWorkspaceP
 
   return (
     <ScrollView style={scroll} contentContainerStyle={container}>
-      {own.length === 0 ? (
-        <View style={styles.card}>
-          <Text style={styles.itemTitle}>{t("workspaceEmpty")}</Text>
-          <Text style={styles.muted}>{t("noItemHint")}</Text>
-        </View>
+      {agentId ? (
+        <>
+          <Text style={styles.section}>{t("current")}</Text>
+          {current ? (
+            card(current)
+          ) : (
+            <View style={styles.card}>
+              <Text style={styles.itemTitle}>{t("noItem")}</Text>
+              <Text style={styles.muted}>{t("noItemHint")}</Text>
+            </View>
+          )}
+          <Text style={styles.section}>{t("others")}</Text>
+        </>
+      ) : null}
+      {others.length === 0 ? (
+        <Text style={styles.muted}>{t(agentId ? "empty" : "workspaceEmpty")}</Text>
       ) : (
-        own.map((entry) => (
-          <CurrentCard
-            key={entry.id}
-            item={entry}
-            colors={colors}
-            styles={styles}
-            kindBadge={kindBadge(entry)}
-            statusBadge={statusBadge(entry)}
-          />
-        ))
+        others.map(card)
       )}
     </ScrollView>
   );
