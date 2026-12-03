@@ -39,11 +39,11 @@ struct HostRow: Codable, Identifiable, Hashable {
 }
 
 struct ClientRow: Codable, Identifiable, Hashable {
-    let clientId: String
+    let sessionId: String
     let clientType: String
     let appVersion: String?
 
-    var id: String { clientId }
+    var id: String { sessionId }
     var typeLabel: String {
         switch clientType {
         case "browser": return "桌面/浏览器"
@@ -233,7 +233,7 @@ final class DaemonModel: ObservableObject {
             return
         }
         // ponytail: hide internal plugin connections; the tray surfaces human clients.
-        clients = (decodeJSON(raw, as: [ClientRow].self) ?? []).filter { !$0.clientId.hasPrefix("plugin:") }
+        clients = decodeJSON(raw, as: [ClientRow].self) ?? []
     }
 
     private func runBusy(_ label: String, _ args: [String]) async {
@@ -534,7 +534,7 @@ private struct HostsTab: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("\(client.typeLabel) · v\(client.appVersion ?? "?")")
                                     .font(.system(size: 12.5, weight: .medium))
-                                Text(shortClientId(client.clientId))
+                                Text(shortClientId(client.sessionId))
                                     .font(.system(size: 11)).foregroundStyle(.secondary)
                                     .font(.system(size: 11)).monospaced()
                             }
