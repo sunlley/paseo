@@ -247,12 +247,14 @@ export default function contribute(server: PluginServerContext) {
     return { items: (await store.list()).filter((entry) => entry.workspaceId === workspaceId) };
   });
 
-  server.handle(watchWorkItems, async (_input, { push, signal }) => {
-    await push({ items: [...(await store.list())] });
+  // Returns nothing on purpose: a handler's settled promise closes the subscription, and this one
+  // stays open until the subscriber leaves.
+  server.handle(watchWorkItems, (_input, { push, signal }) => {
     const off = store.onChange((items) => {
       void push({ items: [...items] });
     });
     signal.addEventListener("abort", off, { once: true });
+    void store.list().then((items) => push({ items: [...items] }));
   });
 
   return () => {

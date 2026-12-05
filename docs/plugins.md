@@ -118,6 +118,13 @@ Agents started outside Paseo get the same tools from `paseo work-items mcp`, a s
 `work-items.create/update/list` RPCs with its cwd; the daemon maps the cwd to the closest workspace
 and refuses a cwd outside every workspace. Those items have no agent, so no pill of their own: they
 show in the workspace list of other sessions' pills, and get no todo progress.
+Its **Tasks** sidebar view (Settings › Sidebar › View) lists what waits on you and what is running
+beside your work. Rows merge daemon agent snapshots (`agents.list({ subscribe })`, which carries
+`pendingPermissions`) with work items; `client/tasks.ts` builds them and `shared/risk.ts` ranks each
+permission. A destructive request gets no Allow in the row: the row opens the session instead. A
+sidebar view replaces the whole default list, so the view carries its own plain Workspaces tab, and
+it resolves agents and workspaces through `useAgents`/`useWorkspaces` refs because host-local ids
+resolve to nothing there.
 
 The `cloudflared-tunnel` and `tailscale-funnel` built-ins register tunnel providers through
 `server.registerTunnelProvider()`. Both start without installed binaries or credentials and report
