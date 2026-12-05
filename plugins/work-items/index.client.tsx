@@ -9,6 +9,9 @@ import { watchWorkItems } from "./shared/work-items.js";
 import { messages } from "./client/messages.js";
 import { sessionItem, WorkItemsPanel, WorkspaceWorkItemsPanel } from "./client/panel.js";
 import { isDesktopApp } from "./client/web.js";
+import { live } from "./client/live.js";
+import { TasksSidebarView } from "./client/sidebar.js";
+import type { TaskAgent } from "./client/tasks.js";
 
 const PILL_LABELS = {
   none: messages.message("pill.none"),
@@ -34,7 +37,14 @@ export default function contribute(client: PluginClientContext) {
     locations: ["workspace", "explorer"],
     Component: WorkspaceWorkItemsPanel,
   });
-  if (!isDesktopApp()) return removePanel;
+  const removeSidebar = client.addSidebarView({
+    id: "tasks",
+    title: messages.message("tasks.view"),
+    description: messages.message("tasks.viewDescription"),
+    Component: TasksSidebarView,
+  });
+  // Composer pills are desktop-only for now; the agent and item feeds below serve every surface.
+  const desktop = isDesktopApp();
 
   const pills = new Map<string, PluginButtonRegistration<PluginText>>();
   let items: readonly WorkItem[] = [];
@@ -51,7 +61,7 @@ export default function contribute(client: PluginClientContext) {
     background?: boolean;
     archivedAt?: string | null;
   }) => {
-    if (stopped) return;
+    if (stopped || !desktop) return;
     pills.get(agent.id)?.remove();
     pills.delete(agent.id);
     if (!agent.workspaceId || agent.background || agent.archivedAt) return;
@@ -77,6 +87,7 @@ export default function contribute(client: PluginClientContext) {
 
   const watch = client.subscribe(watchWorkItems, {}, (event) => {
     items = event.items;
+    live.setItems(event.items);
     for (const agentId of pills.keys()) refresh(agentId);
   });
 
@@ -88,11 +99,17 @@ export default function contribute(client: PluginClientContext) {
           for (const pill of pills.values()) pill.remove();
           pills.clear();
           for (const { agent } of entries) register(agent);
+          live.resetAgents(entries.map(({ agent }) => agent as TaskAgent));
         },
         update: (message) => {
           if (message.type !== "agent_update") return;
-          if (message.payload.kind === "remove") remove(message.payload.agentId);
-          else register(message.payload.agent);
+          if (message.payload.kind === "remove") {
+            remove(message.payload.agentId);
+            live.removeAgent(message.payload.agentId);
+          } else {
+            register(message.payload.agent);
+            live.upsertAgent(message.payload.agent as TaskAgent);
+          }
         },
       });
       return undefined;
@@ -103,6 +120,7 @@ export default function contribute(client: PluginClientContext) {
 
   return () => {
     removePanel();
+    removeSidebar();
     stopped = true;
     lifetime.abort();
     watch();
