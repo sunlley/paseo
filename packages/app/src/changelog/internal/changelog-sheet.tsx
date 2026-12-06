@@ -38,8 +38,8 @@ interface ChangelogSheetProps {
 }
 
 export function ChangelogSheet({ visible, onClose }: ChangelogSheetProps) {
-  const { t } = useTranslation();
-  const { state, reload } = useChangelog(visible);
+  const { t, i18n } = useTranslation();
+  const { state, reload } = useChangelog(visible, i18n.resolvedLanguage ?? i18n.language);
   const { count, showMore } = useRevealedReleases(visible && state.status === "ready");
 
   const handleOpenWebsite = useCallback(() => {
