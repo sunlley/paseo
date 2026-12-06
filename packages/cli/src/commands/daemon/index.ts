@@ -29,7 +29,8 @@ export function createDaemonCommand(): Command {
     addLocalDaemonOptions(
       daemon
         .command("set-password")
-        .description("Save a hashed daemon password (local operation)")
+        .description("Set, change, or remove the daemon password")
+        .option("--remove", "Remove the daemon password")
         .option(
           "--password <password>",
           "Set non-interactively (visible in the process list; prefer the interactive prompt)",
